@@ -5,6 +5,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -24,6 +26,15 @@ public class MainActivity extends Activity {
     private String loadedAdId;
     private boolean loading;
     private boolean sdkReady;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable initTimeout = () -> {
+        if (!sdkReady) {
+            Log.e(TAG, "Tapsell initialization timeout: callback not received");
+            statusView.setText("راه‌اندازی تپسل پاسخ نداد؛ کلید برنامه و اتصال را بررسی کنید.");
+            showButton.setEnabled(true);
+            showButton.setText("تلاش دوباره");
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -33,12 +44,16 @@ public class MainActivity extends Activity {
         createUi();
         statusView.setText("در حال راه‌اندازی SDK تپسل...");
         Tapsell.setInitializationListener(() -> runOnUiThread(() -> {
+            handler.removeCallbacks(initTimeout);
             Log.i(TAG, "Tapsell initialization complete");
             Tapsell.setUserConsent(this, true);
             sdkReady = true;
             statusView.setText("SDK آماده شد؛ دریافت تبلیغ...");
             requestAd();
         }));
+        Log.i(TAG, "Calling Tapsell.initialize()");
+        Tapsell.initialize();
+        handler.postDelayed(initTimeout, 20000);
     }
 
     private void createUi() {
