@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -16,11 +17,13 @@ import ir.tapsell.mediation.ad.request.RequestResultListener;
 import ir.tapsell.mediation.ad.show.AdShowCompletionState;
 
 public class MainActivity extends Activity {
+    private static final String TAG = "MajestiDash";
     private static final String ZONE_ID = "690baa8bc424f72658802e1e";
     private Button showButton;
     private TextView statusView;
     private String loadedAdId;
     private boolean loading;
+    private boolean sdkReady;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -28,7 +31,14 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(10, 15, 30));
         getWindow().setNavigationBarColor(Color.rgb(10, 15, 30));
         createUi();
-        requestAd();
+        statusView.setText("در حال راه‌اندازی SDK تپسل...");
+        Tapsell.setInitializationListener(() -> runOnUiThread(() -> {
+            Log.i(TAG, "Tapsell initialization complete");
+            Tapsell.setUserConsent(this, true);
+            sdkReady = true;
+            statusView.setText("SDK آماده شد؛ دریافت تبلیغ...");
+            requestAd();
+        }));
     }
 
     private void createUi() {
@@ -90,6 +100,7 @@ public class MainActivity extends Activity {
         showButton.setBackground(shape(0xFF7657F6, 16, 0));
         showButton.setMinHeight(dp(58));
         showButton.setPadding(dp(18), 0, dp(18), 0);
+        showButton.setEnabled(false);
         showButton.setOnClickListener(this::showAd);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, dp(58));
         buttonParams.topMargin = dp(24);
@@ -103,14 +114,16 @@ public class MainActivity extends Activity {
     }
 
     private void requestAd() {
-        if (loading || loadedAdId != null) return;
+        if (!sdkReady || loading || loadedAdId != null) return;
         loading = true;
         showButton.setEnabled(false);
         showButton.setText("در حال بارگذاری...");
-        statusView.setText("در حال دریافت تبلیغ از تپسل...");
+        statusView.setText("در حال ارسال درخواست تبلیغ...");
+        Log.i(TAG, "Requesting interstitial. Zone: " + ZONE_ID);
         Tapsell.requestInterstitialAd(ZONE_ID, new RequestResultListener() {
             @Override
             public void onSuccess(String adId) {
+                Log.i(TAG, "Interstitial request succeeded");
                 runOnUiThread(() -> {
                     loadedAdId = adId;
                     loading = false;
@@ -122,11 +135,12 @@ public class MainActivity extends Activity {
 
             @Override
             public void onFailure(String message) {
+                Log.e(TAG, "Interstitial request failed: " + message);
                 runOnUiThread(() -> {
                     loading = false;
                     showButton.setEnabled(true);
                     showButton.setText("تلاش دوباره");
-                    statusView.setText("فعلاً تبلیغی در دسترس نیست.");
+                    statusView.setText("خطای دریافت تبلیغ: " + message);
                 });
             }
         });
@@ -157,14 +171,19 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     statusView.setText(completionState == AdShowCompletionState.COMPLETED
                             ? "نمایش تبلیغ کامل شد." : "تبلیغ بسته شد.");
+                    showButton.setEnabled(true);
+                    showButton.setText("بارگذاری تبلیغ بعدی");
                     requestAd();
                 });
             }
 
             @Override
             public void onAdFailed(String message) {
+                Log.e(TAG, "Interstitial show failed: " + message);
                 runOnUiThread(() -> {
-                    statusView.setText("نمایش تبلیغ ناموفق بود.");
+                    statusView.setText("خطای نمایش تبلیغ: " + message);
+                    showButton.setEnabled(true);
+                    showButton.setText("تلاش دوباره");
                     requestAd();
                 });
             }
