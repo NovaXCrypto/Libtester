@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         status.setTextColor(0xFFFFFFFF);
         status.setTextSize(16);
         status.setGravity(Gravity.CENTER);
-        status.setText("برای دریافت تبلیغ دکمه را بزنید");
+        status.setText("برای شروع، دریافت تبلیغ را بزنید");
         requestButton=new Button(this);
         requestButton.setText("دریافت تبلیغ");
         showButton=new Button(this);
