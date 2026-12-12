@@ -1,20 +1,12 @@
 # Majesti Dash
 
-A minimal Android app that loads a Tapsell interstitial ad and displays it when the user taps the main button.
+React Native Android app using the official Tapsell Mediation React Native SDK.
 
-- Application ID: `com.ebgames.majesti`
-- App name: `Majesti Dash`
-- Tapsell SDK: `1.4.0-alpha05`
-- Minimum Android version: 5.0 (API 21)
+## Build locally
 
-## Build
+1. Install Node.js 22.11+, Java 17, Android SDK 35 and NDK 25.1.8937393.
+2. Run `npm install` in this folder.
+3. Run `npx tapsell configure-android`.
+4. Install Gradle 8.10.2 and run `gradle :app:assembleDebug` from the `android` folder.
 
-Open this folder as an independent Gradle project in Android Studio, or run:
-
-```bash
-gradle :app:assembleDebug
-```
-
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions builds it automatically when files under `MajestiDash/` change and uploads the APK as the `majesti-dash-debug-apk` artifact.
-
-The existing LibTester project at the repository root is kept separate and unchanged.
+The app requests an Interstitial ad after the request button is tapped. Request errors and ad callbacks are shown in the app and written to the React Native console.
