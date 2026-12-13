@@ -21,8 +21,7 @@ public class MainActivity extends Activity {
     private static final String TAG="MajestiDash";
     private static final String ZONE_ID="690baa8bc424f72658802e1e";
     private TextView status;
-    private Button requestButton,showButton;
-    private String responseId;
+    private Button adButton;
     private boolean initialized;
 
     @Override
@@ -38,18 +37,13 @@ public class MainActivity extends Activity {
         status.setTextSize(16);
         status.setGravity(Gravity.CENTER);
         status.setText("در حال راه‌اندازی تپسل پلاس...");
-        requestButton=new Button(this);
-        requestButton.setText("دریافت تبلیغ");
-        requestButton.setEnabled(false);
-        showButton=new Button(this);
-        showButton.setText("نمایش تبلیغ");
-        showButton.setEnabled(false);
+        adButton=new Button(this);
+        adButton.setText("نمایش تبلیغ");
+        adButton.setEnabled(false);
         root.addView(status,new LinearLayout.LayoutParams(-1,-2));
-        root.addView(requestButton,new LinearLayout.LayoutParams(-1,-2));
-        root.addView(showButton,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(adButton,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
-        requestButton.setOnClickListener(v->requestAd());
-        showButton.setOnClickListener(v->showAd());
+        adButton.setOnClickListener(v->requestAndShowAd());
         initializeTapsell();
     }
 
@@ -61,7 +55,7 @@ public class MainActivity extends Activity {
                 Log.d(TAG,"Initialize success: "+networks.name());
                 runOnUiThread(()->{
                     status.setText("تپسل پلاس آماده است.");
-                    requestButton.setEnabled(true);
+                    adButton.setEnabled(true);
                 });
             }
             @Override
@@ -73,11 +67,10 @@ public class MainActivity extends Activity {
         TapsellPlus.setDebugMode(Log.DEBUG);
     }
 
-    private void requestAd() {
+    private void requestAndShowAd() {
         if(!initialized) return;
-        requestButton.setEnabled(false);
-        showButton.setEnabled(false);
-        responseId=null;
+        adButton.setEnabled(false);
+        adButton.setText("در حال دریافت تبلیغ...");
         status.setText("در حال دریافت تبلیغ...");
         Log.d(TAG,"Request interstitial: "+ZONE_ID);
         TapsellPlus.requestInterstitialAd(this,ZONE_ID,new AdRequestCallback() {
@@ -85,13 +78,9 @@ public class MainActivity extends Activity {
             public void response(TapsellPlusAdModel model) {
                 super.response(model);
                 if(isFinishing()||isDestroyed()) return;
-                responseId=model.getResponseId();
+                String id=model.getResponseId();
                 Log.d(TAG,"Ad response received");
-                runOnUiThread(()->{
-                    status.setText("تبلیغ دریافت شد.");
-                    requestButton.setEnabled(true);
-                    showButton.setEnabled(true);
-                });
+                runOnUiThread(()->showAd(id));
             }
             @Override
             public void error(@NonNull String message) {
@@ -99,18 +88,15 @@ public class MainActivity extends Activity {
                 Log.e(TAG,"Request error: "+message);
                 runOnUiThread(()->{
                     status.setText("خطا در دریافت: "+message);
-                    requestButton.setEnabled(true);
+                    adButton.setText("تلاش مجدد");
+                    adButton.setEnabled(true);
                 });
             }
         });
     }
 
-    private void showAd() {
-        if(responseId==null) return;
-        String id=responseId;
-        responseId=null;
-        showButton.setEnabled(false);
-        requestButton.setEnabled(false);
+    private void showAd(String id) {
+        status.setText("تبلیغ آماده شد؛ در حال نمایش...");
         TapsellPlus.showInterstitialAd(this,id,new AdShowListener() {
             @Override
             public void onOpened(TapsellPlusAdModel model) {
@@ -124,7 +110,8 @@ public class MainActivity extends Activity {
                 Log.d(TAG,"Ad closed");
                 runOnUiThread(()->{
                     status.setText("تبلیغ بسته شد.");
-                    requestButton.setEnabled(true);
+                    adButton.setText("نمایش تبلیغ");
+                    adButton.setEnabled(true);
                 });
             }
             @Override
@@ -133,7 +120,8 @@ public class MainActivity extends Activity {
                 Log.e(TAG,"Show error: "+error);
                 runOnUiThread(()->{
                     status.setText("خطای نمایش: "+error);
-                    requestButton.setEnabled(true);
+                    adButton.setText("تلاش مجدد");
+                    adButton.setEnabled(true);
                 });
             }
         });
